@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档转Markdown</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .description {
+            color: #7f8c8d;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .url-converter {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .url-converter h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+
+        .url-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .url-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .url-input:focus {
+            border-color: #3498db;
+        }
+
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            background-color: #f8f9fa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragover {
+            background-color: #e3f2fd;
+            border-color: #2980b9;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .formats-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .format-tag {
+            background-color: #e1f5fe;
+            color: #0288d1;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        .btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .status.processing {
+            background-color: #e3f2fd;
+            color: #1976d2;
+            display: block;
+        }
+
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            display: none;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            margin-top: 15px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: #28a745;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .features {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .feature {
+            flex: 1;
+            min-width: 250px;
+            padding: 15px;
+            text-align: center;
+            background: #f8f9fa;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .feature-icon {
+            font-size: 28px;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: #3498db;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .upload-area {
+                padding: 30px 15px;
+            }
+
+            .features {
+                flex-direction: column;
+            }
+
+            .feature {
+                min-width: 100%;
+            }
+
+            .url-input-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>文档转Markdown</h1>
+            <p class="description">上传PDF、Office文档等文件, 一键转换为结构完整的Markdown格式, 支持拖拽上传</p>
+        </header>
+
+        <div class="upload-area" id="dropZone">
+            <div class="upload-icon">📄</div>
+            <div class="upload-text">点击选择文件或拖拽到此处</div>
+            <div class="upload-hint">支持多种格式, 最大支持50MB</div>
+            <div class="formats-list">
+                <span class="format-tag">PDF</span>
+                <span class="format-tag">Word</span>
+                <span class="format-tag">Excel</span>
+                <span class="format-tag">PPT</span>
+                <span class="format-tag">TXT</span>
+                <span class="format-tag">HTML</span>
+            </div>
+            <input type="file" class="file-input" id="fileInput" accept=".pdf,.docx,.xlsx,.xls,.pptx,.txt,.html" />
+            <button class="btn" id="browseBtn">选择文件</button>
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <div>已选择: <span id="fileName"></span></div>
+            <div>大小: <span id="fileSize"></span></div>
+        </div>
+
+        <!-- URL转换区域移动到文档转换区域下方 -->
+        <div class="url-converter">
+            <h2>网页转Markdown</h2>
+            <p class="description">输入网页URL地址, 一键转换为Markdown格式</p>
+            <div class="url-input-group">
+                <input type="url" class="url-input" id="urlInput" placeholder="https://example.com" required>
+                <button class="btn" id="convertUrlBtn">转换网页</button>
+            </div>
+        </div>
+
+        <div class="status processing" id="processingStatus" style="display: none;">
+            <span class="spinner"></span>正在转换文档，请稍候...
+        </div>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+
+        <div class="status success" id="successStatus" style="display: none;">
+            转换成功！正在下载...
+        </div>
+
+        <div class="status error" id="errorStatus" style="display: none;">
+            转换失败：未知错误
+        </div>
+
+        <!-- 更新features区域，强调支持转换页面 -->
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">🔄</div>
+                <h3>智能转换</h3>
+                <p>保留文档结构, 准确转换为Markdown格式</p>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🌐</div>
+                <h3>网页与文档转换</h3>
+                <p>支持网页和文档一键转换为Markdown格式</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // 原有文件上传相关元素
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+            const browseBtn = document.getElementById('browseBtn');
+            const fileInfo = document.getElementById('fileInfo');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+
+            // 新增URL转换相关元素
+            const urlInput = document.getElementById('urlInput');
+            const convertUrlBtn = document.getElementById('convertUrlBtn');
+
+            // 状态元素（共用）
+            const progressContainer = document.getElementById('progressContainer');
+            const progressBar = document.getElementById('progressBar');
+            const processingStatus = document.getElementById('processingStatus');
+            const successStatus = document.getElementById('successStatus');
+            const errorStatus = document.getElementById('errorStatus');
+
+            // 确保所有状态默认隐藏
+            processingStatus.style.display = 'none';
+            successStatus.style.display = 'none';
+            errorStatus.style.display = 'none';
+            progressContainer.style.display = 'none';
+            fileInfo.style.display = 'none';
+
+            // ============= URL转换功能 =============
+
+            // URL转换按钮点击事件
+            convertUrlBtn.addEventListener('click', function () {
+                const url = urlInput.value.trim();
+                if (!url) {
+                    showError('请输入有效的URL地址');
+                    return;
+                }
+
+                // 验证URL格式
+                try {
+                    new URL(url);
+                } catch (e) {
+                    showError('请输入有效的URL地址');
+                    return;
+                }
+
+                convertUrl(url);
+            });
+
+            // 处理URL转换请求
+            function convertUrl(url) {
+                // 重置状态
+                processingStatus.style.display = 'block';
+                successStatus.style.display = 'none';
+                errorStatus.style.display = 'none';
+                progressContainer.style.display = 'none'; // URL转换不需要进度条
+
+                const xhr = new XMLHttpRequest();
+
+                xhr.onload = function () {
+                    if (xhr.status === 200) {
+                        // 处理成功响应
+                        processingStatus.style.display = 'none';
+                        successStatus.style.display = 'block';
+
+                        // 创建下载链接
+                        const blob = new Blob([xhr.response], { type: 'text/markdown' });
+                        const blobUrl = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = blobUrl;
+
+                        // 从URL生成文件名
+                        try {
+                            const domain = new URL(url).hostname;
+                            // 清理域名中的特殊字符
+                            let safeName = domain.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]/g, '');
+                            // 如果清理后为空，使用默认名称
+                            if (!safeName) safeName = 'webpage';
+                            a.download = safeName + '.md';
+                        } catch (e) {
+                            a.download = 'webpage.md';
+                        }
+
+                        document.body.appendChild(a);
+                        a.click();
+
+                        // 清理
+                        window.URL.revokeObjectURL(blobUrl);
+                        document.body.removeChild(a);
+                    } else {
+                        processingStatus.style.display = 'none';
+                        try {
+                            const error = JSON.parse(xhr.responseText);
+                            showError(error.detail || '转换失败');
+                        } catch (e) {
+                            showError('服务器错误');
+                        }
+                    }
+                };
+
+                xhr.onerror = function () {
+                    processingStatus.style.display = 'none';
+                    showError('网络错误');
+                };
+
+                // 发送请求到 /convertPage/ 接口
+                xhr.open('POST', `/convertPage/?url=${encodeURIComponent(url)}`);
+                xhr.responseType = 'blob'; // 重要：接收二进制响应
+                xhr.send();
+            }
+
+            // ============= 原有文件上传功能 =============
+
+            // 点击区域选择文件
+            dropZone.addEventListener('click', function (e) {
+                if (e.target !== fileInput) {
+                    fileInput.click();
+                }
+            });
+
+            // 选择文件按钮
+            browseBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                fileInput.click();
+            });
+
+            // 文件选择事件
+            fileInput.addEventListener('change', function () {
+                if (fileInput.files.length) {
+                    handleFile(fileInput.files[0]);
+                }
+            });
+
+            // 拖拽事件
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, highlight, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, unhighlight, false);
+            });
+
+            function highlight() {
+                dropZone.classList.add('dragover');
+            }
+
+            function unhighlight() {
+                dropZone.classList.remove('dragover');
+            }
+
+            // 处理拖放的文件
+            dropZone.addEventListener('drop', function (e) {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+
+                if (files.length) {
+                    handleFile(files[0]);
+                }
+            });
+
+            // 处理文件
+            function handleFile(file) {
+                // 验证文件大小 (50MB)
+                const maxSize = 50 * 1024 * 1024; // 50MB
+                if (file.size > maxSize) {
+                    showError(`文件过大（最大支持${maxSize / 1024 / 1024}MB）`);
+                    return;
+                }
+
+                // 显示文件信息
+                fileName.textContent = file.name;
+                fileSize.textContent = formatFileSize(file.size);
+                fileInfo.style.display = 'block';
+
+                // 上传文件
+                uploadFile(file);
+            }
+
+            // 上传文件
+            function uploadFile(file) {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                // 重置状态
+                processingStatus.style.display = 'block';
+                successStatus.style.display = 'none';
+                errorStatus.style.display = 'none';
+                progressContainer.style.display = 'block';
+                progressBar.style.width = '0%';
+
+                const xhr = new XMLHttpRequest();
+
+                // 进度事件
+                xhr.upload.onprogress = function (e) {
+                    if (e.lengthComputable) {
+                        const percentComplete = (e.loaded / e.total) * 100;
+                        progressBar.style.width = percentComplete + '%';
+                    }
+                };
+
+                xhr.onload = function () {
+                    progressContainer.style.display = 'none';
+
+                    if (xhr.status === 200) {
+                        // 处理成功响应
+                        processingStatus.style.display = 'none';
+                        successStatus.style.display = 'block';
+
+                        // 创建下载链接
+                        const blob = new Blob([xhr.response], { type: 'text/markdown' });
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+
+                        // 关键修复：确保所有文档类型都以.md结尾
+                        // 1. 移除原始文件名中的特殊字符
+                        let safeName = file.name.replace(/[^a-zA-Z0-9\u4e00-\u9fa5._-]/g, '');
+                        // 2. 移除任何现有扩展名
+                        safeName = safeName.replace(/\.[^/.]+$/, "");
+                        // 3. 添加.md扩展名
+                        safeName = safeName + '.md';
+
+                        a.download = safeName;
+                        document.body.appendChild(a);
+                        a.click();
+
+                        // 清理
+                        window.URL.revokeObjectURL(url);
+                        document.body.removeChild(a);
+                    } else {
+                        processingStatus.style.display = 'none';
+                        try {
+                            const error = JSON.parse(xhr.responseText);
+                            showError(error.detail || '转换失败');
+                        } catch (e) {
+                            showError('服务器错误');
+                        }
+                    }
+                };
+
+                xhr.onerror = function () {
+                    progressContainer.style.display = 'none';
+                    processingStatus.style.display = 'none';
+                    showError('网络错误');
+                };
+
+                // 发送请求
+                xhr.open('POST', '/uploadfile/');
+                xhr.responseType = 'blob'; // 重要：接收二进制响应
+                xhr.send(formData);
+            }
+
+            // 显示错误
+            function showError(message) {
+                errorStatus.textContent = '转换失败: ' + message;
+                errorStatus.style.display = 'block';
+
+                // 5秒后自动隐藏错误
+                setTimeout(() => {
+                    errorStatus.style.display = 'none';
+                }, 5000);
+            }
+
+            // 格式化文件大小
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        });
+    </script>
+</body>
+
+</html>
